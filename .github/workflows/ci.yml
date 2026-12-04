@@ -1,0 +1,65 @@
+# Every push and pull request: typecheck, lint, unit and property tests, the store contract tests on DynamoDB Local,
+# and the end-to-end tests. Deploying is not done here: Amplify builds main by itself on every push.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports: ["8000:8000"]
+    env:
+      # DynamoDB Local accepts any credentials. These are not real ones.
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: eu-west-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint, unit and property tests
+        run: pnpm check
+
+      - name: Store contract tests on DynamoDB Local
+        env:
+          DYNAMODB_ENDPOINT: http://localhost:8000
+          DYNAMODB_TEST_TABLE: sauce-control-ci
+        run: |
+          pnpm dynamodb:table create sauce-control-ci --no-ttl
+          pnpm test:dynamodb
+
+      - name: Install the browser for end-to-end tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end and accessibility tests
+        run: pnpm e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

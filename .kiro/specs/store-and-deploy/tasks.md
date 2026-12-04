@@ -11,7 +11,7 @@ Do tasks 1 and 2 early. A working deploy with the table and Bedrock call removes
 - [x] 7. DynamoDB store with transactional `saveVersion`. Contract tests against DynamoDB Local. (R1, design: layout) `src/store/dynamodb-store.ts` (recipes, proposals and usage counters) passes all 72 contract tests on DynamoDB Local (`pnpm dynamodb:local`, then `pnpm test:dynamodb`), and the whole end-to-end suite passes with the app on it. DynamoDB Local never reports transaction conflicts, so the retry is covered by `tests/store/dynamodb-retry.test.ts` with a stand-in client. All 72 also pass against the real table.
 - [x] 8. Counters for rate limit and daily AI ceiling, AI-disabled mode. (R6.1, R6.3) The `UsageLimiter` interface, in-memory implementation and contract tests are done; `DynamoDbUsageLimiter` passes the same contract tests.
 - [x] 9. Infrastructure as code for the table, role and budget alarm. (R4.2, R4.3, R6.2) Written: `infra/sauce-control.yaml` (table, compute role on the branch, Amplify app, optional budget), passes `validate-template` and cfn-lint. The DeepSeek key is read from SSM at start-up (`src/ai/secret-parameter.ts`), and `/api/health` reports the model and storage. Deployed as stack `sauce-control` in eu-west-1.
-- [ ] 10. GitHub Actions: typecheck, lint, tests, store contract tests, Playwright, deploy on main. (R7)
+- [x] 10. GitHub Actions: typecheck, lint, tests, store contract tests, Playwright, deploy on main. (R7) `.github/workflows/ci.yml`; DynamoDB Local runs as a service container. Amplify deploys main by itself on every push.
 - [ ] 11. Logging without recipe text or prompts, with request ids. (R8.2)
 - [x] 12. README section: setup, env vars, deploy, enabling Bedrock access. (R4.2, R5.1)
 
