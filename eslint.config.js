@@ -8,12 +8,12 @@ const engineForbiddenImports = [
   { group: ["**/ai", "**/ai/**", "**/store", "**/store/**", "**/app", "**/app/**"], message: "The engine imports nothing from ai, store or app." },
 ];
 
-// AI layer: may use the engine, nothing from app or store. The AWS SDK is allowed only in the Bedrock client file.
+// AI layer: may use the engine, nothing from app or store. The AWS SDK is allowed only in the Bedrock client and the secret reader.
 const aiForbiddenImports = [
   { group: ["next", "next/*", "react", "react-dom"], message: "The AI layer must not depend on the web framework." },
   { group: ["**/app", "**/app/**", "**/store", "**/store/**"], message: "The AI layer imports only the engine, never app or store." },
 ];
-const awsImports = [{ group: ["@aws-sdk/*", "@smithy/*"], message: "Only src/ai/bedrock-client.ts may import the AWS SDK." }];
+const awsImports = [{ group: ["@aws-sdk/*", "@smithy/*"], message: "Only src/ai/bedrock-client.ts and src/ai/secret-parameter.ts may import the AWS SDK." }];
 
 // Store layer: may use the engine (types and parsers), nothing from app or ai. The AWS SDK only in dynamodb-store.ts.
 const storeForbiddenImports = [
@@ -46,7 +46,7 @@ export default tseslint.config(
     rules: { "no-restricted-imports": ["error", { patterns: [...aiForbiddenImports, ...awsImports] }] },
   },
   {
-    files: ["src/ai/bedrock-client.ts"],
+    files: ["src/ai/bedrock-client.ts", "src/ai/secret-parameter.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: aiForbiddenImports }] },
   },
   {

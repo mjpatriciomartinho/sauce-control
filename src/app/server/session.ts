@@ -15,7 +15,7 @@ export async function openSession(): Promise<Session> {
   const cookie = (await headers()).get("cookie");
   const sandbox = readSandboxCookie(cookie);
   if (!sandbox) throw new Error("No sandbox cookie. The middleware should have set one.");
-  const { recipes } = container();
+  const { recipes } = await container();
   if (await recipes.isExpired(sandbox, new Date().toISOString())) await recipes.resetSandbox(sandbox);
   if (!(await isSeeded(recipes, sandbox))) {
     const seeded = await seedSandbox(recipes, sandbox);

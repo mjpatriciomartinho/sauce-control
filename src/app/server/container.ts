@@ -1,5 +1,5 @@
 import "server-only";
-import { chooseModel, type ModelClient } from "../../ai";
+import { chooseModel, loadSecrets, ssmParameterReader, type ModelClient } from "../../ai";
 import {
   DynamoDbProposalStore,
   DynamoDbRecipeStore,
@@ -18,7 +18,10 @@ import {
  * server's role or your AWS login); without it they are in memory: fine for development, gone when the server restarts.
  * `AI_DAILY_CEILING` sets the day's AI budget (default 500). Kept on `globalThis` so a development reload keeps the data.
  *
- * The model is chosen by `AI_PROVIDER` (see `src/ai/provider.ts`): `deepseek`, `bedrock`, or the demo assistant.
+ * The model is chosen by `AI_PROVIDER` (see `src/ai/provider.ts`): `deepseek`, `bedrock`, or the demo assistant. When deployed,
+ * the DeepSeek key is read from Parameter Store (`DEEPSEEK_API_KEY_PARAMETER`, see `src/ai/secret-parameter.ts`).
+ *
+ * Amplify does not let an app set `AWS_REGION` itself, so `SAUCE_REGION` is read when `AWS_REGION` is missing.
  */
 export type Container = {
   readonly recipes: RecipeStore;
@@ -37,7 +40,7 @@ function storesFromSettings(): Pick<Container, "recipes" | "proposals" | "limite
   if (!tableName) {
     return { recipes: new InMemoryRecipeStore(), proposals: new InMemoryProposalStore(), limiter: new InMemoryUsageLimiter({ dailyCeiling }) };
   }
-  const region = process.env["AWS_REGION"];
+  const region = awsRegion();
   const endpoint = process.env["DYNAMODB_ENDPOINT"]; // only for DynamoDB Local in development
   const client = documentClient({ ...(region ? { region } : {}), ...(endpoint ? { endpoint } : {}) });
   return {
@@ -47,15 +50,36 @@ function storesFromSettings(): Pick<Container, "recipes" | "proposals" | "limite
   };
 }
 
-function modelFromSettings(): Pick<Container, "model" | "modelId" | "demoModel"> {
-  const { model, modelId, demoModel, warning } = chooseModel(process.env);
-  if (warning) console.warn(JSON.stringify({ level: "warn", event: "model_setup", message: warning }));
-  return { model, modelId, demoModel };
+function awsRegion(): string | undefined {
+  return process.env["AWS_REGION"] || process.env["SAUCE_REGION"] || undefined;
 }
-
-const globals = globalThis as typeof globalThis & { __sauceContainer?: Container };
-
-export function container(): Container {
-  globals.__sauceContainer ??= { ...storesFromSettings(), ...modelFromSettings() };
-  return globals.__sauceContainer;
+type ModelSettings = Pick<Container, "model" | "modelId" | "demoModel">;
+function warn(message: string): void {
+  console.warn(JSON.stringify({ level: "warn", event: "model_setup", message }));
+}
+/** `retry` is set when a secret could not be read: the next request tries again instead of keeping the demo assistant. */
+async function modelFromSettings(): Promise<ModelSettings & { readonly retry: boolean }> {
+  const region = awsRegion();
+  const secrets = await loadSecrets(process.env, ssmParameterReader(region ? { region } : {}));
+  if (secrets.warning) warn(secrets.warning);
+  const env = region && !secrets.env["AWS_REGION"] ? { ...secrets.env, AWS_REGION: region } : secrets.env;
+  const { model, modelId, demoModel, warning } = chooseModel(env);
+  if (warning) warn(warning);
+  return { model, modelId, demoModel, retry: secrets.warning !== undefined };
+}
+const globals = globalThis as typeof globalThis & {
+  __sauceStores?: Pick<Container, "recipes" | "proposals" | "limiter">;
+  __sauceModel?: Promise<ModelSettings>;
+};
+function loadModel(): Promise<ModelSettings> {
+  const loading = modelFromSettings().then(({ retry, ...settings }) => {
+    if (retry && globals.__sauceModel === loading) delete globals.__sauceModel;
+    return settings;
+  });
+  return loading;
+}
+export async function container(): Promise<Container> {
+  globals.__sauceStores ??= storesFromSettings();
+  globals.__sauceModel ??= loadModel();
+  return { ...globals.__sauceStores, ...(await globals.__sauceModel) };
 }

@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Sauce Control: the DynamoDB table, the server's role, the Amplify Hosting app for the main branch, and an optional
+  monthly budget alert. The DeepSeek key is not in here: it lives in a SecureString parameter that you create yourself
+  (see README, "Deploy").
+
+Parameters:
+  Repository:
+    Type: String
+    Default: https://github.com/mjpatriciomartinho/sauce-control
+    Description: GitHub repository that Amplify builds from.
+  BranchName:
+    Type: String
+    Default: main
+  GitHubAccessToken:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: >-
+      GitHub personal access token (classic) with the admin:repo_hook scope. Used once to connect the repository through
+      the Amplify GitHub App, which must already be installed on the account. Amplify does not store it.
+  DeepSeekKeyParameterName:
+    Type: String
+    Default: /sauce-control/deepseek-api-key
+    AllowedPattern: "^/[A-Za-z0-9_./-]+$"
+    Description: Name of the SecureString parameter that holds the DeepSeek API key.
+  AiDailyCeiling:
+    Type: Number
+    Default: 500
+    MinValue: 0
+    Description: AI requests allowed per day, for all visitors together.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Where to send budget alerts. Leave empty for no budget.
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    Description: Monthly AWS spend (whole account) that triggers the alert.
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      # Visitors' sandboxes expire after 24 hours. DynamoDB removes expired items for free.
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      Tags:
+        - { Key: app, Value: sauce-control }
+
+  # What the running server may do: use this one table and read this one parameter. Nothing else.
+  ComputeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Sauce Control server (Amplify SSR compute)
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: amplify.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: sauce-control-runtime
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Table
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:BatchWriteItem
+                  - dynamodb:ConditionCheckItem
+                Resource: !GetAtt Table.Arn
+              - Sid: DeepSeekKey
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DeepSeekKeyParameterName}
+              - Sid: DecryptThroughSsmOnly
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Sub arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Tags:
+        - { Key: app, Value: sauce-control }
+
+  App:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: sauce-control
+      Description: Source control for your family recipes
+      Repository: !Ref Repository
+      AccessToken: !Ref GitHubAccessToken
+      Platform: WEB_COMPUTE
+      # Settings only. Amplify keeps these readable, so no secret goes here.
+      EnvironmentVariables:
+        - { Name: AI_PROVIDER, Value: deepseek }
+        - { Name: DEEPSEEK_API_KEY_PARAMETER, Value: !Ref DeepSeekKeyParameterName }
+        - { Name: TABLE_NAME, Value: !Ref Table }
+        - { Name: SAUCE_REGION, Value: !Ref AWS::Region }
+        - { Name: AI_DAILY_CEILING, Value: !Ref AiDailyCeiling }
+      BuildSpec: |
+        version: 1
+        frontend:
+          phases:
+            preBuild:
+              commands:
+                - nvm install 22 && nvm use 22
+                - corepack enable && corepack prepare pnpm@10 --activate
+                # Amplify packs node_modules for the server, which needs real folders, not pnpm's links.
+                - pnpm install --frozen-lockfile --config.node-linker=hoisted
+            build:
+              commands:
+                # Amplify passes its settings to the build only; the server reads them from .env.production.
+                - env | grep -E '^(AI_PROVIDER|DEEPSEEK_API_KEY_PARAMETER|DEEPSEEK_MODEL|TABLE_NAME|SAUCE_REGION|AI_DAILY_CEILING)=' >> .env.production
+                - pnpm build
+          artifacts:
+            baseDirectory: .next
+            files:
+              - "**/*"
+          cache:
+            paths:
+              - node_modules/**/*
+              - .next/cache/**/*
+      Tags:
+        - { Key: app, Value: sauce-control }
+
+  Branch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt App.AppId
+      BranchName: !Ref BranchName
+      Stage: PRODUCTION
+      Framework: Next.js - SSR
+      EnableAutoBuild: true
+      # The repository is public: no preview builds for strangers' pull requests, and the role is on this branch only.
+      EnablePullRequestPreview: false
+      ComputeRoleArn: !GetAtt ComputeRole.Arn
+      Tags:
+        - { Key: app, Value: sauce-control }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlertEmail
+    Properties:
+      Budget:
+        BudgetName: sauce-control-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+
+Outputs:
+  Url:
+    Description: The public site
+    Value: !Sub https://${BranchName}.${App.DefaultDomain}
+  AppId:
+    Value: !GetAtt App.AppId
+  TableName:
+    Value: !Ref Table

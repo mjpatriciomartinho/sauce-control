@@ -18,7 +18,7 @@ export default async function VariantPage({ params }: Props) {
   const { sandbox, recipes } = await requireMember();
   const page = await loadRecipePage(recipes, sandbox, id);
   if (!page) notFound();
-  const { limiter, demoModel } = container();
+  const { limiter, demoModel } = await container();
   const available = await limiter.aiAvailable(new Date().toISOString());
 
   return (

@@ -5,8 +5,8 @@ import { checkRequest, consoleLogger, parseJsonBody, toHttpError, ulid, type Ser
 import { container } from "./container";
 import { openSession, type Session } from "./session";
 
-export function variantDeps(): VariantServiceDeps {
-  const c = container();
+export async function variantDeps(): Promise<VariantServiceDeps> {
+  const c = await container();
   return {
     recipes: c.recipes,
     proposals: c.proposals,

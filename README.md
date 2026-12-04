@@ -34,6 +34,42 @@ pnpm smoke:ai       # one real request to the configured model
 pnpm dynamodb:local # DynamoDB Local; then pnpm test:dynamodb runs the store tests against it
 ```
 
+## Deploy
+One CloudFormation stack, `infra/sauce-control.yaml`, makes everything except the DeepSeek key:
+- a DynamoDB table (pay per request; visitors' sandboxes expire through TTL),
+- the server's role, which can use only that table and read only the key's parameter,
+- an Amplify Hosting app that builds the `main` branch on every push,
+- optionally, a monthly budget that emails you when the AWS bill nears a limit (whole account, $10 by default).
+
+The steps, in the Region you deploy to (here `eu-west-1`):
+
+1. Store the DeepSeek key as a SecureString parameter. It never appears in the template, the build or Amplify's settings: the server reads it when it starts. Reading the key into a variable first keeps it out of your shell history.
+   ```
+   read -rs DEEPSEEK_KEY
+   aws ssm put-parameter --region eu-west-1 --name /sauce-control/deepseek-api-key --type SecureString --value "$DEEPSEEK_KEY"
+   unset DEEPSEEK_KEY
+   ```
+2. Install the Amplify GitHub App on the GitHub account that owns the repository: `https://github.com/apps/aws-amplify-eu-west-1/installations/new`.
+3. Create a GitHub personal access token (classic) with only the `admin:repo_hook` scope. Amplify uses it once to connect the repository and does not store it. You can delete it afterwards.
+4. Create the stack. Leave `AlertEmail` out for no budget.
+   ```
+   read -rs GITHUB_TOKEN
+   aws cloudformation deploy --region eu-west-1 --stack-name sauce-control \
+     --template-file infra/sauce-control.yaml --capabilities CAPABILITY_IAM \
+     --parameter-overrides GitHubAccessToken="$GITHUB_TOKEN" AlertEmail=you@example.com
+   unset GITHUB_TOKEN
+   ```
+5. Start the first build. Later pushes to `main` build by themselves.
+   ```
+   APP_ID=$(aws cloudformation describe-stacks --region eu-west-1 --stack-name sauce-control --query "Stacks[0].Outputs[?OutputKey=='AppId'].OutputValue" --output text)
+   aws amplify start-job --region eu-west-1 --app-id "$APP_ID" --branch-name main --job-type RELEASE
+   ```
+6. Open the `Url` output of the stack. `/api/health` says which model and storage the server is using, for example `{"ok":true,"model":"deepseek:deepseek-flash","storage":"dynamodb"}`. `"model":"demo"` means the key could not be read, and the server log says why.
+
+Server settings (set by the stack): `AI_PROVIDER`, `DEEPSEEK_API_KEY_PARAMETER`, `TABLE_NAME`, `SAUCE_REGION` (Amplify does not let an app set `AWS_REGION`), `AI_DAILY_CEILING`. The build copies them into `.env.production`, because Amplify passes its settings only to the build.
+
+To use Amazon Bedrock instead of DeepSeek, set `AI_PROVIDER=bedrock` and give the role `bedrock:InvokeModel` on the model. Bedrock needs model access granted in the account first.
+
 ## How it is built
 
 - `src/engine`: the versioning engine. Pure TypeScript, no I/O: exact fractions, edit operations, diff, three-way merge, blame, family tree. Property-tested with fast-check.

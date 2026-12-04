@@ -7,3 +7,4 @@ export * from "./bedrock-client";
 export * from "./demo-client";
 export * from "./openai-compatible-client";
 export * from "./provider";
+export * from "./secret-parameter";
