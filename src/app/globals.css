@@ -1,0 +1,220 @@
+/* Sauce Control: a recipe card on a kitchen table. Colours are tokens so contrast can be tested (tests/ui/theme.test.ts). */
+:root {
+  --paper: #fbf6ec;
+  --card: #fffdf8;
+  --ink: #2a2118;
+  --ink-soft: #5a4b3e;
+  --line: #d9ccb8;
+  --tomato: #a63420;
+  --tomato-dark: #82261a;
+  --on-tomato: #ffffff;
+  --added-ink: #1f5a2c;
+  --added-bg: #e1f0df;
+  --changed-ink: #6b4500;
+  --changed-bg: #faedc4;
+  --removed-ink: #8a2418;
+  --removed-bg: #f7e0db;
+  --focus: #1a4fa0;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--sans);
+}
+h1, h2, h3, h4 { font-family: var(--serif); line-height: 1.2; margin: 0 0 0.5rem; }
+h4 { font-size: 1.1rem; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; }
+a { color: var(--tomato-dark); text-underline-offset: 0.15em; }
+a:hover { color: var(--tomato); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link { position: absolute; left: 0.5rem; top: -4rem; background: var(--card); padding: 0.5rem 1rem; z-index: 10; }
+.skip-link:focus { top: 0.5rem; }
+
+.page { max-width: 62rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+.muted { color: var(--ink-soft); }
+
+/* Header */
+.site-header { border-bottom: 2px dashed var(--line); background: var(--card); }
+.site-header .page { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.75rem; padding-bottom: 0.75rem; flex-wrap: wrap; }
+.brand { font: 700 1.35rem var(--serif); color: var(--ink); text-decoration: none; }
+.brand:hover { color: var(--tomato-dark); }
+.site-nav { margin-right: auto; margin-left: 1rem; font-weight: 600; }
+.member-chip { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.member-chip strong { font-family: var(--serif); font-style: italic; font-size: 1.1rem; }
+
+/* Buttons */
+.button {
+  display: inline-block; cursor: pointer; border: 2px solid var(--tomato-dark); border-radius: var(--radius);
+  background: var(--tomato); color: var(--on-tomato); font: 600 1rem var(--sans); padding: 0.55rem 1rem; text-decoration: none;
+}
+.button:hover { background: var(--tomato-dark); color: var(--on-tomato); }
+.button.quiet { background: transparent; color: var(--tomato-dark); border-color: var(--line); }
+.button.quiet:hover { background: var(--paper); color: var(--tomato-dark); border-color: var(--tomato-dark); }
+.button.small { padding: 0.25rem 0.7rem; font-size: 0.9rem; }
+
+/* Cards and the picker */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.picker { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin: 1rem 0 0; padding: 0; list-style: none; }
+.picker button { width: 100%; padding: 1rem 0.5rem; font: italic 600 1.2rem var(--serif); background: var(--card); color: var(--ink); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.picker button:hover { border-color: var(--tomato-dark); background: var(--paper); }
+
+.recipe-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
+.recipe-list li { margin: 0; }
+.recipe-list .variant { margin-left: 1.5rem; }
+.recipe-list a.card { display: block; text-decoration: none; color: var(--ink); }
+.recipe-list a.card:hover { border-color: var(--tomato-dark); }
+.recipe-list .name { font: 700 1.2rem var(--serif); }
+
+/* A recipe */
+.recipe { display: grid; gap: 1.5rem; }
+.recipe > p { margin: 0; } /* the grid gap already spaces it */
+.recipe-section ul, .recipe-section ol { margin: 0; padding: 0; list-style: none; }
+.ingredients li { padding: 0.3rem 0.5rem; border-radius: 6px; }
+.row { display: flex; gap: 0.5rem; align-items: baseline; }
+.ingredients .amount { min-width: 5.5rem; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.row-text { min-width: 0; overflow-wrap: anywhere; }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; display: flex; gap: 0.75rem; padding: 0.4rem 0.5rem; border-radius: 6px; }
+.steps li > * { flex: 1; }
+.steps li::before { content: counter(step) "."; font: 700 1.1rem var(--serif); min-width: 1.75rem; flex: none; color: var(--tomato-dark); }
+
+/* Who added this? The browser's own disclosure widget, without its triangle. */
+details.who > summary { list-style: none; cursor: pointer; border-radius: 6px; }
+details.who > summary::-webkit-details-marker { display: none; }
+details.who > summary:hover .row-text, details.who[open] > summary .row-text { text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.who-note { margin: 0.25rem 0 0.35rem 1.75rem; font-size: 0.95rem; color: var(--ink-soft); }
+.is-added .who-note, .is-changed .who-note, .is-removed .who-note { color: inherit; }
+.hint { font-size: 0.95rem; margin: 0 0 0.75rem; }
+
+/* Servings */
+.servings-block { display: grid; gap: 0.35rem; }
+.servings { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.servings label { font-weight: 600; }
+.servings input {
+  width: 4.75rem; text-align: center; font: 600 1.1rem var(--sans); padding: 0.35rem 0.4rem;
+  border: 2px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink);
+}
+.button.stepper { min-width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.3rem; line-height: 1; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.servings-status { margin: 0; font-size: 0.95rem; }
+.save-size { display: grid; gap: 0.35rem; justify-items: start; }
+.form-error { margin: 0; color: var(--removed-ink); background: var(--removed-bg); padding: 0.4rem 0.7rem; border-radius: 6px; }
+
+/* History */
+.history-section, .variants-section { margin-top: 2rem; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.history-title { margin: 0 0 0.25rem; }
+.history .muted { margin: 0 0 0.35rem; }
+.changes { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; }
+.badge { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; border-radius: 999px; background: var(--added-bg); color: var(--added-ink); font-size: 0.85rem; font-weight: 700; }
+.notice { background: var(--changed-bg); color: var(--ink); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
+.note { color: var(--ink-soft); font-style: italic; }
+
+/* What changed: a marker AND a tint AND a word for screen readers, never colour alone */
+.mark { display: inline-block; width: 1.25rem; flex: none; text-align: center; font-weight: 800; }
+.is-added { background: var(--added-bg); color: var(--added-ink); }
+.is-changed { background: var(--changed-bg); color: var(--changed-ink); }
+.is-removed { background: var(--removed-bg); color: var(--removed-ink); text-decoration: line-through; }
+.is-added .note, .is-changed .note, .is-removed .note { color: inherit; }
+
+/* Making a variant */
+.page-actions { margin: 0.75rem 0; }
+.ask { display: grid; gap: 0.6rem; }
+.ask-label { font: 700 1.15rem var(--serif); }
+.ask textarea, .save-variant input {
+  width: 100%; font: 1rem/1.4 var(--sans); padding: 0.55rem 0.7rem; color: var(--ink); background: var(--card);
+  border: 2px solid var(--line); border-radius: 8px;
+}
+.ask textarea:focus, .save-variant input:focus { border-color: var(--focus); }
+.count { margin: -0.3rem 0 0; font-size: 0.9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { cursor: pointer; border: 2px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 0.3rem 0.85rem; font: 600 0.95rem var(--sans); }
+.chip:hover { border-color: var(--tomato-dark); color: var(--tomato-dark); }
+.chip:disabled { opacity: 0.55; cursor: not-allowed; }
+.waiting { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.spinner { width: 1.1rem; height: 1.1rem; border: 3px solid var(--line); border-top-color: var(--tomato); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--line); } }
+.demo-note { background: var(--paper); border: 1px dashed var(--line); border-radius: var(--radius); padding: 0.6rem 0.9rem; font-size: 0.95rem; }
+
+.review { display: grid; gap: 0.75rem; }
+.review h2:focus { outline: none; }
+.review > h2, .review > p { margin: 0; } /* the grid gap already spaces them */
+.assistant-note { border-left: 4px solid var(--line); padding: 0.25rem 0 0.25rem 0.9rem; color: var(--ink-soft); }
+.assistant-note p { margin: 0; }
+.change-list { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 0.5rem 1rem 0.75rem; margin: 0; display: grid; gap: 0.35rem; }
+.change-list legend { font-weight: 700; padding: 0 0.25rem; }
+.change { display: flex; gap: 0.6rem; align-items: baseline; cursor: pointer; padding: 0.2rem 0; }
+.change input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--tomato); }
+.change.is-off span { color: var(--ink-soft); text-decoration: line-through; }
+
+/* Before and after, stitched together: the Frankenstein seam */
+.side-by-side { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.side { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1rem; }
+@media (min-width: 52rem) {
+  .side-by-side { grid-template-columns: 1fr 1fr; gap: 0; }
+  .side:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .side.seam { border-left: 3px dashed var(--tomato); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+}
+.save-variant { display: grid; gap: 0.5rem; }
+.save-variant label { font-weight: 700; }
+.actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+/* Update from parent */
+.update-banner a { font-weight: 700; }
+.is-done { background: var(--added-bg); color: var(--ink); }
+.badge.is-update { background: var(--changed-bg); color: var(--changed-ink); }
+.clashes-section { margin-top: 1.5rem; display: grid; gap: 0.75rem; }
+.update-form { display: grid; gap: 0.9rem; }
+.clash { margin: 0; display: grid; gap: 0.6rem; }
+.clash legend { font: 700 1.05rem var(--serif); padding: 0 0.25rem; }
+.clash-description { margin: 0; }
+.clash-choices { display: grid; gap: 0.6rem; grid-template-columns: 1fr; }
+@media (min-width: 40rem) { .clash-choices { grid-template-columns: 1fr 1fr; } }
+.choice { display: grid; gap: 0.25rem; cursor: pointer; border: 2px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.8rem; background: var(--paper); }
+.choice:hover { border-color: var(--tomato-dark); }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choice.is-chosen { border-color: var(--tomato-dark); background: var(--card); box-shadow: inset 0 0 0 1px var(--tomato-dark); }
+.choice.is-chosen .choice-label::before { content: "✓ "; }
+.choice-label { font-weight: 700; color: var(--tomato-dark); }
+.clash-value { font-size: 1.1rem; font-weight: 600; }
+.clash-order { margin: 0; padding-left: 1.25rem; font-size: 0.95rem; }
+
+/* Family tree: each generation stitched on with a dashed seam */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 1.1rem; padding-left: 1.1rem; border-left: 3px dashed var(--line); }
+.tree li { margin: 0.6rem 0; }
+.tree-node { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
+.tree-node a { font: 700 1.15rem var(--serif); }
+.tree-node.is-here { border-color: var(--tomato-dark); box-shadow: inset 0 0 0 1px var(--tomato-dark); }
+.tree-meta { flex-basis: 100%; font-size: 0.95rem; }
+
+/* How this works */
+.intro { margin-bottom: 1.25rem; display: grid; gap: 0.5rem; }
+.intro p { margin: 0; }
+.intro-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.4rem; }
+.reset { margin-top: 1.25rem; display: grid; gap: 0.5rem; }
+.reset p { margin: 0; }
+.reset-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.confirm { display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+.confirm input { width: 1.15rem; height: 1.15rem; accent-color: var(--tomato); }
+
+@media (max-width: 480px) {
+  h1 { font-size: 1.6rem; }
+  .ingredients .amount { min-width: 4.5rem; }
+}

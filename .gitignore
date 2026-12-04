@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.dynamodb-local/
+.dynamodb-local.log
+.dynamodb-local.pid

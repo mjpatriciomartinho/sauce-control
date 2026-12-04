@@ -1,0 +1,52 @@
+{
+  "name": "sauce-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ci": "FC_RUNS=1000 vitest run",
+    "check": "tsc --noEmit && eslint . && FC_RUNS=1000 vitest run",
+    "test:stress": "FC_RUNS=5000 vitest run",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "e2e": "playwright test",
+    "smoke:ai": "node --env-file-if-exists=.env.local --import tsx scripts/smoke-ai.ts",
+    "test:dynamodb": "FC_RUNS=5 vitest run tests/store/dynamodb-store.test.ts",
+    "dynamodb:table": "node --import tsx scripts/dynamodb-table.ts",
+    "dynamodb:local": "sh scripts/dynamodb-local.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "fast-check": "^4.11.0",
+    "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1184.0",
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
+    "@aws-sdk/lib-dynamodb": "^3.1184.0",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  }
+}
