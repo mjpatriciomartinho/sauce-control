@@ -147,6 +147,48 @@ test.describe("update from parent, with one clash (R5)", () => {
   });
 });
 
+test.describe("compare: what changed between two versions", () => {
+  test("a variant against its parent, from the recipe page", async ({ page }) => {
+    await start(page);
+    await openRecipe(page, "Lighter lasagna");
+    await page.getByRole("link", { name: "Compare with Grandma's lasagna" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("What changed");
+    await expect(page.locator(".lead")).toHaveText("From Grandma's lasagna, version 4 (latest) to Lighter lasagna, version 1 (latest).");
+    await expect(page.locator('[data-id="ing_spinach"]')).toHaveClass("is-added");
+    await expect(page.locator('[data-id="ing_butter"]')).toHaveClass("is-removed");
+    const flour = page.locator('[data-id="ing_flour"]');
+    await expect(flour).toHaveClass("is-changed");
+    await expect(flour.locator("del")).toContainText("½ cup");
+    await expect(flour.locator("ins")).toContainText("¼ cup");
+    await expect(page.getByTestId("compare-counts")).toHaveText("2 added, 2 taken out, 4 changed.");
+  });
+
+  test("a version against the one before, from the history", async ({ page }) => {
+    await start(page);
+    await openRecipe(page, "Grandma's lasagna");
+    await page.getByRole("link", { name: "Compare version 3 with the version before" }).click();
+    await expect(page.locator(".lead")).toHaveText("From Grandma's lasagna, version 2 to Grandma's lasagna, version 3.");
+    const moved = page.locator('[data-id="step_bechamel"]');
+    await expect(moved).toHaveClass("is-moved");
+    await expect(moved).toContainText("(moved from step 3)");
+    await expect(page.locator('[data-id="ing_tomato"] ins')).toHaveText(/San Marzano, if you can/);
+  });
+
+  test("any two versions of the family, picked from the lists", async ({ page }) => {
+    await start(page);
+    await page.goto("/recipes/r_vegan/compare");
+    await page.getByLabel("From").selectOption({ label: "Lasagna for the kids, version 1 (latest)" });
+    await page.getByLabel("To").selectOption({ label: "Vegan lasagna, version 1 (latest)" });
+    await page.getByRole("button", { name: "Compare" }).click();
+    await expect(page.locator(".lead")).toHaveText("From Lasagna for the kids, version 1 (latest) to Vegan lasagna, version 1 (latest).");
+    await expect(page.locator('[data-id="ing_carrot"]')).toHaveClass("is-removed");
+    await expect(page.locator('[data-id="ing_lentils"]')).toHaveClass("is-added");
+    await page.getByRole("link", { name: "Swap" }).click();
+    await expect(page.locator(".lead")).toHaveText("From Vegan lasagna, version 1 (latest) to Lasagna for the kids, version 1 (latest).");
+    await expect(page.locator('[data-id="ing_carrot"]')).toHaveClass("is-added");
+  });
+});
+
 test.describe("family tree and starting again (R6, store R3.3)", () => {
   test("shows the family from any member and opens a recipe", async ({ page }) => {
     await start(page);

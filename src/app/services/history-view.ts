@@ -69,6 +69,8 @@ export type VersionSummary = {
   readonly origin: VersionOrigin;
   /** What changed, in plain English, one line per edit. Empty for a first version. */
   readonly changes: readonly string[];
+  /** The version this one was saved from (in this recipe, or the one a variant was made from). Null for a first version. */
+  readonly previousId: string | null;
 };
 
 function sourceOf(history: FamilyHistory, versionId: string): Source {
@@ -89,7 +91,7 @@ export function summarize(history: FamilyHistory, version: Version): VersionSumm
     const preview = previewOps(history.graph.get(first)!.snapshot, version.ops);
     changes = preview.ok ? preview.value.descriptions : [];
   }
-  return { id: version.id, number: history.numbers.get(version.id) ?? 0, author: version.author, createdAt: version.createdAt, origin, changes };
+  return { id: version.id, number: history.numbers.get(version.id) ?? 0, author: version.author, createdAt: version.createdAt, origin, changes, previousId: first ?? null };
 }
 
 /** A recipe's own versions, newest first. */

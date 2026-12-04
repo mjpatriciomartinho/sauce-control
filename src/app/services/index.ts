@@ -12,3 +12,4 @@ export * from "./update-service";
 export * from "./cookies";
 export * from "./intro";
 export * from "./family-view";
+export * from "./compare-view";

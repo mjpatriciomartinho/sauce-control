@@ -32,6 +32,7 @@ describe("theme contrast (web-ui R7.2: WCAG AA, 4.5 to 1 for text)", () => {
     ["added-ink", "added-bg", "added items"],
     ["changed-ink", "changed-bg", "changed items"],
     ["removed-ink", "removed-bg", "removed items"],
+    ["moved-ink", "moved-bg", "moved steps"],
     ["ink", "added-bg", "body text on an added item"],
     ["ink", "changed-bg", "body text on a changed item"],
     ["ink", "removed-bg", "body text on a removed item"],

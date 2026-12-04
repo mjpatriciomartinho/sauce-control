@@ -59,7 +59,16 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </Link>{" "}
         <Link href={`/recipes/${id}/tree`} className="button quiet">
           Family tree
-        </Link>
+        </Link>{" "}
+        {page.parent ? (
+          <Link href={`/recipes/${id}/compare`} className="button quiet">
+            Compare with {page.parent.name}
+          </Link>
+        ) : page.versions.length > 1 ? (
+          <Link href={`/recipes/${id}/compare`} className="button quiet">
+            Compare versions
+          </Link>
+        ) : null}
       </p>
       <p className="hint muted">Tap any ingredient or step to see who added it.</p>
 

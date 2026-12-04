@@ -45,7 +45,15 @@ export function VersionHistory({ recipeId, headId, summaries }: { recipeId: stri
                 ))}
               </ul>
             ) : null}
-            {s.id !== headId ? <Link href={`/recipes/${recipeId}/versions/${s.id}`}>Look at version {s.number}</Link> : null}
+            <p className="history-links">
+              {s.id !== headId ? <Link href={`/recipes/${recipeId}/versions/${s.id}`}>Look at version {s.number}</Link> : null}
+              {s.id !== headId && s.previousId ? " · " : null}
+              {s.previousId ? (
+                <Link href={`/recipes/${recipeId}/compare?from=${s.previousId}&to=${s.id}`}>
+                  {s.origin.kind === "variant" ? `Compare version ${s.number} with the recipe it came from` : `Compare version ${s.number} with the version before`}
+                </Link>
+              ) : null}
+            </p>
           </li>
         ))}
       </ul>

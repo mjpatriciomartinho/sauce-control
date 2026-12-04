@@ -18,6 +18,8 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   { name: "update with a clash", open: async (p) => { await p.goto("/recipes/r_healthy/update"); await p.getByText("Keep mine").click(); } },
+  { name: "compare a variant with its parent", open: async (p) => void (await p.goto("/recipes/r_healthy/compare")) },
+  { name: "compare with a moved and an edited step", open: async (p) => void (await p.goto("/recipes/r_lasagna/compare?from=v_lasagna_1&to=v_lasagna_3")) },
   { name: "family tree", open: async (p) => void (await p.goto("/recipes/r_kids/tree")) },
   { name: "how this works", open: async (p) => void (await p.goto("/how-it-works")) },
   { name: "not found", open: async (p) => void (await p.goto("/recipes/nope")) },

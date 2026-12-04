@@ -14,6 +14,8 @@
   --changed-bg: #faedc4;
   --removed-ink: #8a2418;
   --removed-bg: #f7e0db;
+  --moved-ink: #1f3f73;
+  --moved-bg: #e3eaf6;
   --focus: #1a4fa0;
 
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
@@ -119,6 +121,7 @@ details.who > summary:hover .row-text, details.who[open] > summary .row-text { t
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
 .history-title { margin: 0 0 0.25rem; }
 .history .muted { margin: 0 0 0.35rem; }
+.history-links { margin: 0; }
 .changes { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; }
 .badge { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; border-radius: 999px; background: var(--added-bg); color: var(--added-ink); font-size: 0.85rem; font-weight: 700; }
 .notice { background: var(--changed-bg); color: var(--ink); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
@@ -130,6 +133,23 @@ details.who > summary:hover .row-text, details.who[open] > summary .row-text { t
 .is-changed { background: var(--changed-bg); color: var(--changed-ink); }
 .is-removed { background: var(--removed-bg); color: var(--removed-ink); text-decoration: line-through; }
 .is-added .note, .is-changed .note, .is-removed .note { color: inherit; }
+/* Compare: the words that changed inside a changed row, and steps that moved */
+.is-moved { background: var(--moved-bg); color: var(--moved-ink); }
+.compare del { background: var(--removed-bg); color: var(--removed-ink); text-decoration: line-through; border-radius: 3px; padding: 0 0.1em; }
+.compare ins { background: var(--added-bg); color: var(--added-ink); text-decoration: none; font-weight: 700; border-radius: 3px; padding: 0 0.1em; }
+.compare-counts { margin: 0.5rem 0; font-size: 1.1rem; }
+.compare-steps { list-style: none; margin: 0; padding: 0; }
+.compare-steps li::before { content: none; }
+.compare-steps .step-number { font: 700 1.1rem var(--serif); min-width: 1.75rem; flex: none; color: var(--tomato-dark); }
+.compare-steps li[class] .step-number { color: inherit; }
+.moved-note { font-style: italic; }
+.legend span { display: inline-block; padding: 0 0.45rem; margin: 0 0.25rem 0.25rem 0; border-radius: 4px; }
+.compare-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0.75rem 0 1rem; }
+.compare-form label { display: grid; gap: 0.25rem; font-weight: 600; min-width: 0; max-width: 100%; }
+.compare-form select {
+  max-width: 100%; font: 1rem var(--sans); padding: 0.45rem 0.5rem; min-height: 2.75rem; color: var(--ink); background: var(--card);
+  border: 2px solid var(--line); border-radius: 8px;
+}
 
 /* Making a variant */
 .page-actions { margin: 0.75rem 0; }

@@ -13,6 +13,7 @@
 - [x] 10. First-visit "How this works" panel. (R7.5)
 - [x] 11. Responsive pass at 360 px and keyboard pass. (R7.1, R7.2)
 - [x] 12. Playwright flows and axe checks. (R7.6)
+- [x] 14. Compare ("what changed" between any two versions of a family, drawn on the recipe): `/recipes/[id]/compare`, from the recipe page, every version in History, and two pickers. Words that changed inside a step or name are marked one by one; the older version is rescaled first; moves come from the saved edits when there are any. `src/app/services/compare-view.ts`, unit, property and Playwright tests.
 - [ ] 13. SVG tree, Frankenstein styling (stitched borders, bolt logo). Optional polish.
 
 Done when: the four Playwright flows pass, axe reports no serious violations, and a first-time visitor can reach "update with one clash" in under 60 seconds from the home page.
