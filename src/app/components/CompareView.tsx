@@ -111,7 +111,10 @@ function StepLine({ row }: { row: StepRow }) {
         <span className="step-number">{row.number !== null ? `${row.number}.` : "–"}</span>
         <span className="row-text">
           <Pieces pieces={row.text} marked={row.status === "changed"} />
-          {row.movedFrom !== null ? <span className="moved-note"> (moved from step {row.movedFrom})</span> : null}
+          {row.movedFrom !== null ? (
+            // A step can move past its neighbours and keep its number (when another step was added above it).
+            <span className="moved-note">{row.movedFrom !== row.number ? ` (moved from step ${row.movedFrom})` : " (moved)"}</span>
+          ) : null}
         </span>
       </span>
     </li>

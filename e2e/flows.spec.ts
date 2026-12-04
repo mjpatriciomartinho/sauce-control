@@ -172,6 +172,10 @@ test.describe("compare: what changed between two versions", () => {
     await expect(moved).toHaveClass("is-moved");
     await expect(moved).toContainText("(moved from step 3)");
     await expect(page.locator('[data-id="ing_tomato"] ins')).toHaveText(/San Marzano, if you can/);
+    // Two versions apart, a step was added above it: it moved past the sauce step but is still step 2.
+    await page.goto("/recipes/r_lasagna/compare?from=v_lasagna_1&to=v_lasagna_3");
+    await expect(page.locator('[data-id="step_bechamel"]')).toContainText("(moved)");
+    await expect(page.locator('[data-id="step_bechamel"]')).not.toContainText("moved from");
   });
 
   test("any two versions of the family, picked from the lists", async ({ page }) => {
